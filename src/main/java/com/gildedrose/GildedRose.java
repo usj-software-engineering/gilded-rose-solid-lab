@@ -6,6 +6,8 @@ class GildedRose {
     private static final String SULFURAS = "Sulfuras, Hand of Ragnaros";
     private static final String CONJURED = "Conjured";
 
+    private static final String FRESH_FISH = "Fresh Fish";
+
     private static final int MIN_QUALITY = 0;
     private static final int MAX_QUALITY = 50;
     private static final int BACKSTAGE_DOUBLE_INCREASE_DAYS = 10;
@@ -23,12 +25,22 @@ class GildedRose {
         }
     }
 
+
+
     private void endOfDay(Item item) {
         if (isLegendary(item)) {
             return;
         }
+        int qualityBefore = item.quality;
         updateItemQuality(item);
         item.sellIn = item.sellIn - 1;
+
+        if (qualityBefore > 0 && item.quality == 0) {
+            new EmailSender().send(
+            "allison@gildedrose.inn",
+                "Item worthless: " + item.name,
+                item.name + " has reached quality 0.");
+        }
     }
 
     private void updateItemQuality(Item item) {
@@ -38,7 +50,13 @@ class GildedRose {
             updateBackstagePass(item);
         } else if (item.name.startsWith(CONJURED)) {
             decreaseQuality(item, hasPassedSellByDate(item) ? 4 : 2);
-        } else {
+        } else if (item.name.equals(FRESH_FISH)){
+            if (hasPassedSellByDate(item)) {
+                item.quality = 0;     
+            } else {
+                decreaseQuality(item, 3);
+            }
+        }   else {
             decreaseQuality(item, hasPassedSellByDate(item) ? 2 : 1);
         }
     }
